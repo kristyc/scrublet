@@ -58,3 +58,7 @@ app, not only in reversible redaction.
 - Where two values overlap, the restored text may repeat the shorter value's overlapping part.
 - Names really written in Cyrillic or Greek fold to Latin letters on both sides, so matching
   stays consistent; a Latin word that happens to match such a folded name is hidden too.
+
+## Changes
+
+- 0.9.1 (29 Nov 2026): the leak check reads a mapped value of under 8 characters as a whole word only (a one-letter name no longer refuses a text because of "Quarter"). Detection is unchanged: the printed matcher still hides initials, "Mr X", "A/P", "Q1" and non-ASCII letters wherever printed.

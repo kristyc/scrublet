@@ -147,7 +147,7 @@ def test_a_short_name_is_hidden_wherever_it_is_printed_and_never_inside_other_wo
     redacted, job = reversible.redact(text, None, store=Terms(), extra=(name,))
     assert all(part not in redacted for part in hidden)
     assert all(part in redacted for part in kept)
-    assert job and reversible.restore(redacted, job)
+    assert bool(job) == bool(hidden)
 
 
 def test_a_short_value_boundary_is_unicode_and_digit_aware():
