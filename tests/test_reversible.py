@@ -119,3 +119,16 @@ def test_the_callers_map_is_never_changed_in_place():
     before = {name: dict(item) for name, item in job.items()}
     _again, newer = redact("Kopi Corner too.", job)
     assert job == before and len(newer) == len(job) + 1
+
+
+def test_a_short_value_inside_ordinary_words_is_not_a_leak_but_standing_alone_is():
+    """A model once named the one letter "Q" (a speaker label) as a person: every capital Q in
+    "Quarter" made the redacted text look leaked, and the whole window was refused."""
+    text, job = reversible.redact("Q asked about the Quarter plan.", None, store=Terms(), extra=("Q",))
+    person = token(job, "Q")
+    assert text == f"{person} asked about the Quarter plan."
+    job[f"[PRIVATE_1_{person[-7:-1]}]"] = {"value": "Quar", "kind": "PRIVATE"}   # part of a word
+    again, _ = reversible.redact("The Quarter plan.", job, store=Terms())
+    assert "Quarter" in again
+    assert reversible._left_in("PAYMENTTOPhoebeExample", "PhoebeExample")   # glued long: counts
+    assert reversible._left_in("call Q now", "Q") and not reversible._left_in("Quarter", "Q")

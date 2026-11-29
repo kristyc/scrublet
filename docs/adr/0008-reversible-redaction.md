@@ -37,7 +37,9 @@ them back.
   `mailto:` and similar) is never restored, so the AI cannot carry a value into a URL. Unknown
   tokens stay as they are.
 - Leak check: a redacted text that would still contain any mapped value (exactly, or as the
-  printed matcher finds it) is refused with `Leaked`, which names no value.
+  printed matcher finds it) is refused with `Leaked`, which names no value. The exact check
+  reads a value of under 8 characters as a whole word only, so a one-letter name a model found
+  never refuses a text because it is part of "Quarter"; longer values still match glued.
 - The map is plain data the app stores itself, encrypted. Scrublet never persists it.
 
 ### Folding lookalikes

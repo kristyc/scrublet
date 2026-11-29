@@ -89,6 +89,20 @@ def _parsed(mapping: Mapping[str, object]) -> tuple[str, dict[str, int]]:
             counts)
 
 
+def _left_in(text: str, value: str) -> bool:
+    """Is `value` still printed in `text`? A short value (under 8 characters) counts only as a
+    whole word: a one-letter or two-letter name found by a model is hidden where it stands
+    alone, and must not refuse the text because it is a part of "Almost" or "Team". Longer
+    values stay a plain substring, so a glued spelling ("PAYMENTTOTAN") still counts."""
+    if value not in text:
+        return False
+    if len(value) >= 8:
+        return True
+    front = r"(?<!\w)" if value[0].isalnum() else ""
+    back = r"(?!\w)" if value[-1].isalnum() else ""
+    return re.search(front + re.escape(value) + back, text) is not None
+
+
 def redact(text: str, job: Mapping[str, Mapping[str, str]] | None = None, *,
            store: terms.Terms | None = None, extra: Iterable[str] = ()) -> tuple[str, Job]:
     """The redacted text and the job's token map (the old map plus any new tokens).
@@ -112,7 +126,7 @@ def redact(text: str, job: Mapping[str, Mapping[str, str]] | None = None, *,
         at = stop
     redacted = "".join([*pieces, text[at:]])
     left = TOKEN.sub(" ", redacted)
-    if any(item["value"] in left or printed.matches(left, [item["value"]])
+    if any(_left_in(left, item["value"]) or printed.matches(left, [item["value"]])
            for item in mapping.values()):
         raise Leaked("A mapped value is still in the redacted text")
     return redacted, mapping
