@@ -15,7 +15,7 @@ test corpus protect all of them. The Python package is `scrublet-pii`; you impor
   sources* such as the cardholder field of another app's config file. Writes are locked and
   atomic; a damaged store is reported, never overwritten. See [ADR 0001](docs/adr/0001-global-word-store.md).
 - **Hard detectors** (`patterns`, `fold`): keys and secrets, cards, ID numbers, passports, bank
-  accounts, phones, emails and addresses, found in messy layouts. They return value-free names
+  accounts, phones, emails, addresses and birth dates, found in messy layouts. They return value-free names
   (`pattern.card`), never the value. A Malaysian pack ships first; more country packs are
   welcome ([ADR 0002](docs/adr/0002-patterns-and-fold.md)).
 - **A closed-list style check** (`style`): `style_only(text)` is true only when every word is common wording about form; a name, number or fact nobody listed is refused ([ADR 0009](docs/adr/0009-style-only-and-spelled-numbers.md)).

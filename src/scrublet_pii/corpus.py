@@ -331,6 +331,19 @@ SPELLED_QUIET = (
     "a hundred reasons to keep it short",
 )
 
+# Shapes a detector must find and hide, never a hard block (ADR 0010): (text, name, secret).
+# Kept apart from CASES, like SPELLED. Dates and times in DOCUMENTS stay no phone.
+SHAPES = (
+    ("Born 15-08-1990", "pattern.birth_date", "15-08-1990"),
+    ("DOB 15/08/1990, call me", "pattern.birth_date", "15/08/1990"),
+    ("Tarikh lahir:\n1990-08-15", "pattern.birth_date", "1990-08-15"),
+    ("出生日期 1990-08-15", "pattern.birth_date", "1990-08-15"),
+    ("Alamat: Lot 7\n50450 KUALA LUMPUR", "pattern.postcode", "50450 KUALA LUMPUR"),
+    ("deliver to 47500 subang jaya please", "pattern.postcode", "47500 subang jaya"),
+    ("No 12-3A, Jalan Mawar 3", "pattern.street", "No 12-3A, Jalan Mawar 3"),
+    ("Address: B-5-2\nJalan Kenanga 9", "pattern.street", "B-5-2\nJalan Kenanga 9"),
+)
+
 # `style.style_only` (ADR 0009): lines about HOW to write, which pass...
 STYLE_KEEP = (
     "Decision rules as a table",

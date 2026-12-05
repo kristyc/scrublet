@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterator
+from datetime import date
 from typing import NamedTuple
 
 
@@ -106,10 +107,100 @@ class Valued:
         return next(self.finditer(text), None)
 
 
+class Phones:
+    """Phone shapes, except a run made only of valid dates or clock times ("02-01-26
+    03-01-26", "10.30 - 11.45"): a statement's dates and times are facts, not numbers to hide."""
+
+    pattern = re.compile(r"(?<!\w)\+?\d[\d ().-]{7,32}\d(?!\w)")
+    part = re.compile(r"(?:\d{4}-\d{2}-\d{2}|\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4}|\d{1,2}[.:]\d{2})")
+    run = re.compile(part.pattern + r"(?:[\s-]+" + part.pattern + r")*")
+
+    @staticmethod
+    def calendar(value: str) -> bool:
+        bits = re.split(r"[-/.:]", value)
+        numbers = list(map(int, bits))
+        if len(bits) == 2:
+            return numbers[0] < 24 and numbers[1] < 60
+        first, month, last = numbers
+        year, day = (first, last) if len(bits[0]) == 4 else (last, first)
+        if len(bits[-1]) == 2 and len(bits[0]) != 4:
+            year += 2000
+        try:
+            date(year, month, day)
+        except ValueError:
+            return False
+        return True
+
+    def finditer(self, text: str) -> Iterator[Hit]:
+        for match in self.pattern.finditer(text):
+            value = match[0].strip()
+            if self.run.fullmatch(value) and all(
+                self.calendar(part[0]) for part in self.part.finditer(value)
+            ):
+                continue
+            yield Hit(text, *match.span())
+
+    def search(self, text: str) -> Hit | None:
+        return next(self.finditer(text), None)
+
+
+# Postcode ranges whose town makes a bare "47500 subang jaya" an address with no address word.
+MY_POSTCODE_PLACES = (
+    (40000, 40999, "Shah Alam"),
+    (41000, 41999, "Klang"),
+    (43000, 43099, "Kajang"),
+    (46000, 46999, "Petaling Jaya"),
+    (47000, 47099, "Sungai Buloh"),
+    (47300, 47399, "Petaling Jaya"),
+    (47500, 47599, "Subang Jaya"),
+    (50000, 50999, "Kuala Lumpur"),
+    (62000, 62999, "Putrajaya"),
+    (63000, 63399, "Cyberjaya"),
+)
+
+
+class Postcodes:
+    """A 5-digit postcode and its town: after an address word (any case, up to 4 town
+    words), as a listed postcode range with its town, or with a capitalised town
+    ("50450 Kuala Lumpur")."""
+
+    pattern = re.compile(r"\b(?P<code>\d{5})[ \t]+(?P<place>[A-Za-z]+(?:[ \t]+[A-Za-z]+){0,3})\b")
+    titled = re.compile(r"\d{5} [A-Z][a-z]+(?: [A-Z][a-z]+)?")
+    context = re.compile(
+        r"(?i)\b(?:address|alamat|post[ -]?code|poskod|jalan|jln|lorong|lrg|"
+        r"persiaran|lebuh|taman|tmn)\b[^\r\n]{0,120}(?:\r?\n[^\r\n]{0,60})?$"
+    )
+
+    def __init__(self, places: tuple[tuple[int, int, str], ...]) -> None:
+        self.places = places
+
+    def finditer(self, text: str) -> Iterator[Hit]:
+        for match in self.pattern.finditer(text):
+            if self.context.search(text[max(0, match.start() - 190) : match.start()]):
+                yield Hit(text, *match.span())
+                continue
+            place = next(
+                (
+                    place
+                    for first, last, place in self.places
+                    if first <= int(match["code"]) <= last
+                    and re.match(re.escape(place) + r"\b", match["place"], re.IGNORECASE)
+                ),
+                None,
+            )
+            if place is not None:
+                yield Hit(text, match.start(), match.start("place") + len(place))
+            elif titled := self.titled.match(text, match.start()):
+                yield Hit(text, *titled.span())
+
+    def search(self, text: str) -> Hit | None:
+        return next(self.finditer(text), None)
+
+
 class Detector(NamedTuple):
     name: str  # value-free, e.g. "pattern.card"
     group: str  # "identity", "financial" or "credential"
-    finder: re.Pattern[str] | Cards | Valued
+    finder: re.Pattern[str] | Cards | Valued | Phones | Postcodes
 
 
 CARD = Cards()
@@ -165,17 +256,34 @@ MY: tuple[Detector, ...] = (
         "identity",
         re.compile(r"(?<![\w.+-])[\w.+-]+ ?@ ?[\w-]+(?:\.[\w-]+)*\.[a-zA-Z]{2,}"),
     ),
-    Detector("pattern.phone", "identity", re.compile(r"(?<!\w)\+?\d[\d ().-]{7,32}\d(?!\w)")),
-    # A street line (number + Malaysian road word) and a postcode + town (ADR 204).
+    Detector("pattern.phone", "identity", Phones()),
+    # A street line (number + Malaysian road word) and a postcode + town (ADR 204). The
+    # number may carry a unit ("No 12-3A", "B-5-2"), and the road word may start the next line.
     Detector(
         "pattern.street",
         "identity",
         re.compile(
-            r"(?i)\b(?:no\.? ?)?\d{1,4}[a-z]?,? (?:jalan|jln|lorong|lrg|persiaran|lebuh|"
-            r"taman|tmn)\b[^\n,]{0,40}"
+            r"(?i)(?<!\w)(?:no\.? ?)?(?:[a-z]-)?\d{1,4}[a-z]?(?:[-/]\d{1,4}[a-z]?){0,3}"
+            r",?(?:[ \t]+|[ \t]*\r?\n[ \t]*)"
+            r"(?:jalan|jln|lorong|lrg|persiaran|lebuh|taman|tmn)\b[^\r\n,]*"
         ),
     ),
-    Detector("pattern.postcode", "identity", re.compile(r"\b\d{5} [A-Z][a-z]+(?: [A-Z][a-z]+)?")),
+    Detector("pattern.postcode", "identity", Postcodes(MY_POSTCODE_PLACES)),
+    # Birth dates need a birth word before them; ordinary document dates are kept.
+    Detector(
+        "pattern.birth_date",
+        "identity",
+        Valued(
+            re.compile(
+                r"(?i)(?:\b(?:dob|d\.o\.b|date[\s_]*of[\s_]*birth|birth(?:[\s_]*date|day)?|"
+                r"born(?:[\s_]+on)?|(?:tarikh[\s_]+)?lahir)\b"
+                r"|出生(?:日期|年月日)?)"
+                r"[^\r\n]{0,30}?(?:\r?\n[^\r\n]{0,12})?"
+                r"(?P<birth>(?<!\d)\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|"
+                r"(?<!\d)\d{1,2}[-/.]\d{1,2}[-/.]\d{2,4})(?!\d)"
+            )
+        ),
+    ),
     # IC: its first 6 digits are a birth date (YYMMDD), and it is an IC only
     # when printed in its 6-2-4 groups (up to 3 spaces, dots, dashes or a line break between
     # them: "900101 - 14 - 5678", "900101-\n14-5678") or after an IC word. A bare 12-digit
@@ -208,7 +316,7 @@ MY: tuple[Detector, ...] = (
     # ("account order 123-...", "Star Alliance member 123..."). A bare digit run
     # (phones, parcels, orders) is the phone pattern: liftable and hidden on private paths,
     # never checked on a search. A bank's name counts only for 10-16
-    # digits with no phone word between, never a 1300/1800 hotline. engine/strings/banks.json.
+    # digits with no phone word between, never a 1300/1800 hotline (MY_BANKS).
     Detector(
         "pattern.account",
         "financial",

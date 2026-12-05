@@ -51,6 +51,21 @@ def test_an_ic_needs_its_groups_or_an_ic_word_and_the_label_is_kept():
     assert text[start:stop] == "900101145678"
 
 
+@pytest.mark.parametrize(("text", "name", "secret"), corpus.SHAPES)
+def test_every_shape_is_found_by_its_detector_and_covered_whole(text, name, secret):
+    hits = [(a, b) for a, b, found in patterns.find(text) if found == name]
+    at = text.index(secret)
+    assert any(a <= at and at + len(secret) <= b for a, b in hits), name
+
+
+@pytest.mark.parametrize(("text", "kept"), corpus.DOCUMENTS)
+def test_statement_dates_and_times_are_no_phone(text, kept):
+    hits = [(a, b) for a, b, name in patterns.find(text) if name == "pattern.phone"]
+    for fact in kept:
+        at = text.index(fact)
+        assert not any(a < at + len(fact) and at < b for a, b in hits), fact
+
+
 def test_names_are_unique_value_free_and_grouped():
     names = [d.name for d in patterns.pack("my")]
     assert len(names) == len(set(names)) and all(n.startswith("pattern.") for n in names)
