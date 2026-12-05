@@ -173,6 +173,7 @@ PRINTED = (
     ("T. AH KOW", "AH KOW"),  # an initial
     ("TAN AH K", "TAN AH K"),  # cut at the field width
     ("PAYMENT THANK YOU CR ACME BANK A/P", ""),  # the marker alone, name cut off
+    ("Review with KEDAI RUNCIT\nBUNGA on Friday", "KEDAI RUNCIT BUNGA"),  # split across lines
 )
 # Document lines whose facts must survive. (text, kept)
 DOCUMENTS = (

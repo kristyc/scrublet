@@ -68,6 +68,16 @@ def test_long_names_use_listed_and_reversed_orders_only():
     assert printed.forms("Alpha") == () and printed.forms("12 Jalan Alpha") == ()
 
 
+@pytest.mark.parametrize(
+    "text",
+    ["Review with KEDAI RUNCIT\nBUNGA on Friday", "kedai-runcit  bunga", "KEDAI RUNCIT\nBUN"],
+)
+def test_a_whole_phrase_is_found_split_across_lines_spaced_or_cut(text):
+    phrase = "Kedai Runcit Bunga"
+    assert printed.matches(text, (phrase,), frozenset({phrase}))
+    assert not printed.matches("runcit stock list", (phrase,), frozenset({phrase}))
+
+
 def test_every_printed_and_never_send_corpus_text_is_found():
     values = (*corpus.NEVER_SEND, *corpus.LINKED)
     texts = [
