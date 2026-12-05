@@ -160,12 +160,11 @@ MY_POSTCODE_PLACES = (
 
 
 class Postcodes:
-    """A 5-digit postcode and its town: after an address word (any case, up to 4 town
-    words), as a listed postcode range with its town, or with a capitalised town
-    ("50450 Kuala Lumpur")."""
+    """A 5-digit postcode and its town, only after an address word (any case, up to 4 town
+    words) or as a listed postcode range with its town. A capitalised word after 5 digits
+    alone is no address ("50000 Transactions", "Order 50450 Shipped Today")."""
 
     pattern = re.compile(r"\b(?P<code>\d{5})[ \t]+(?P<place>[A-Za-z]+(?:[ \t]+[A-Za-z]+){0,3})\b")
-    titled = re.compile(r"\d{5} [A-Z][a-z]+(?: [A-Z][a-z]+)?")
     context = re.compile(
         r"(?i)\b(?:address|alamat|post[ -]?code|poskod|jalan|jln|lorong|lrg|"
         r"persiaran|lebuh|taman|tmn)\b[^\r\n]{0,120}(?:\r?\n[^\r\n]{0,60})?$"
@@ -179,19 +178,12 @@ class Postcodes:
             if self.context.search(text[max(0, match.start() - 190) : match.start()]):
                 yield Hit(text, *match.span())
                 continue
-            place = next(
-                (
-                    place
-                    for first, last, place in self.places
-                    if first <= int(match["code"]) <= last
-                    and re.match(re.escape(place) + r"\b", match["place"], re.IGNORECASE)
-                ),
-                None,
-            )
-            if place is not None:
-                yield Hit(text, match.start(), match.start("place") + len(place))
-            elif titled := self.titled.match(text, match.start()):
-                yield Hit(text, *titled.span())
+            for first, last, place in self.places:
+                if first <= int(match["code"]) <= last and re.match(
+                    re.escape(place) + r"\b", match["place"], re.IGNORECASE
+                ):
+                    yield Hit(text, match.start(), match.start("place") + len(place))
+                    break
 
     def search(self, text: str) -> Hit | None:
         return next(self.finditer(text), None)

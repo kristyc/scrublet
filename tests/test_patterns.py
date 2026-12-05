@@ -58,6 +58,11 @@ def test_every_shape_is_found_by_its_detector_and_covered_whole(text, name, secr
     assert any(a <= at and at + len(secret) <= b for a, b in hits), name
 
 
+@pytest.mark.parametrize("text", corpus.POSTCODE_QUIET)
+def test_five_digits_and_a_word_need_an_address_word_or_a_listed_town(text):
+    assert "pattern.postcode" not in patterns.kinds(text)
+
+
 @pytest.mark.parametrize(("text", "kept"), corpus.DOCUMENTS)
 def test_statement_dates_and_times_are_no_phone(text, kept):
     hits = [(a, b) for a, b, name in patterns.find(text) if name == "pattern.phone"]

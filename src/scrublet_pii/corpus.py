@@ -343,6 +343,8 @@ SHAPES = (
     ("No 12-3A, Jalan Mawar 3", "pattern.street", "No 12-3A, Jalan Mawar 3"),
     ("Address: B-5-2\nJalan Kenanga 9", "pattern.street", "B-5-2\nJalan Kenanga 9"),
 )
+# Five digits and a capitalised word with no address word or listed town: no postcode.
+POSTCODE_QUIET = ("50000 Transactions", "Order 50450 Shipped Today", "99999 Kuala Lumpur")
 
 # `style.style_only` (ADR 0009): lines about HOW to write, which pass...
 STYLE_KEEP = (
