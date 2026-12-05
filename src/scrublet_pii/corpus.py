@@ -312,3 +312,45 @@ def table(report: Report) -> str:
     )
     lines += [f"  miss {miss.id}: {miss.problem}" for miss in report.misses]
     return "\n".join(lines)
+
+
+# Numbers and amounts written out in words (ADR 0009): `patterns` must find each one.
+# Kept apart from CASES so an app adopts them with its own gate when it is ready.
+SPELLED = (
+    "the fee is five thousand ringgit",
+    "send one hundred and twenty dollars",
+    "pay two million sen",
+    "my account ending four two one one",
+    "card tail nine zero one two",
+)
+# Everyday wording that holds no number word as a number: no detector may fire.
+SPELLED_QUIET = (
+    "one table and two columns",
+    "keep it to one page",
+    "a hundred reasons to keep it short",
+)
+
+# `style.style_only` (ADR 0009): lines about HOW to write, which pass...
+STYLE_KEEP = (
+    "Decision rules as a table",
+    "Keep it short.",
+    "Plain words, no jargon",
+    "A single suggestion at the end",
+    "Place the summary first, then the details",
+    "Don't use acronyms",
+)
+# ...and lines that carry a fact a detector would not know: each must be refused.
+STYLE_REFUSE = (
+    "write like john smith",  # a name nobody listed, in lower case
+    "tag the ceo, mr tan",  # a title and a short name
+    "see globex.example",  # a domain
+    "five thousand ringgit",  # an amount in words
+    "account ending four two one one",  # digits in words
+    "Brightwave likes tables",  # a company as the first word
+    "Use 3 columns",  # a digit
+    "Cc [PERSON_1_a1b2c3]",  # a stand-in token
+    "Ã¯Â¼Â¢rightwave likes tables",  # a fullwidth capital
+    "Ãâ€™rightwave likes tables",  # a Cyrillic capital
+    "email me at sam@example.test",  # an address
+    "",  # nothing
+)

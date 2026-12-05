@@ -143,6 +143,21 @@ _GAP = (
     r"(?:(?!" + _NOT_ACCOUNT + r")[^\n\d]){0,40}?"
     r"(?:\n(?:(?!" + _NOT_ACCOUNT + r")[^\n\d]){0,40}?)?"
 )
+_DIGIT_WORDS = r"(?:zero|oh|one|two|three|four|five|six|seven|eight|nine)"
+_NUMBER_WORDS = (
+    r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen"
+    r"|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty"
+    r"|ninety|hundred|thousand|million|billion|trillion|lakh|crore|dozen)"
+)
+_CURRENCY_WORDS = (
+    r"(?:ringgit|dollars?|sen|cents?|euros?|pounds?|bucks|usd|myr|rm|sgd|baht|rupees?|yen)"
+)
+_SPELLED = (
+    r"(?i)\b" + _NUMBER_WORDS + r"(?:[\s-]+(?:" + _NUMBER_WORDS + r"|and|a))*[\s-]+"
+    + _CURRENCY_WORDS + r"\b|\b" + _DIGIT_WORDS + r"(?:[\s,-]+" + _DIGIT_WORDS + r"){3,}\b"
+)
+
+
 MY: tuple[Detector, ...] = (
     # Emails as printed or typed, including a space either side of "@" (ADR 204 benchmark).
     Detector(
@@ -243,6 +258,10 @@ MY: tuple[Detector, ...] = (
         "identity",
         re.compile(r"(?i)(?<![a-z0-9])[ahk][\s-]?\d(?:[\s-]?\d){7}(?!\d)"),
     ),
+    # Numbers and amounts written out in words ("five thousand ringgit", "four two one one"):
+    # a number word run that ends in a currency word, or four or more digit words in a row
+    # (an account or card tail read aloud). Hidden where private content goes, never a hard block.
+    Detector("pattern.spelled_number", "financial", re.compile(_SPELLED)),
 )
 
 

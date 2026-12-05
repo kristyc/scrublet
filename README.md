@@ -18,6 +18,7 @@ test corpus protect all of them. The Python package is `scrublet-pii`; you impor
   accounts, phones, emails and addresses, found in messy layouts. They return value-free names
   (`pattern.card`), never the value. A Malaysian pack ships first; more country packs are
   welcome ([ADR 0002](docs/adr/0002-patterns-and-fold.md)).
+- **A closed-list style check** (`style`): `style_only(text)` is true only when every word is common wording about form; a name, number or fact nobody listed is refused ([ADR 0009](docs/adr/0009-style-only-and-spelled-numbers.md)).
 - **A matcher for printed names** (`printed`): finds known names as documents print them: split
   across lines, cut off at a field width, glued to other text, reordered, initialled, with
   markers such as A/P and BIN ([ADR 0003](docs/adr/0003-printed-matcher.md)).
